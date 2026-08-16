@@ -6,7 +6,9 @@ import (
 	"strings"
 )
 
-var enc = base64.URLEncoding
+// 编解码都用 RawURLEncoding（不带 = 填充），这样输出能直接塞进 URL 或文件名，
+// 也不会出现 + / = 这些需要转义的字符。
+var enc = base64.RawURLEncoding
 var dec = base64.RawURLEncoding
 
 // Encode 把字符串做 URL 安全的 base64（不带填充 =），方便塞进 URL 或文件名。
@@ -14,13 +16,11 @@ func Encode(s string) string {
 	return enc.EncodeToString([]byte(s))
 }
 
-// Decode 把 Encode 的结果还原。接受带或不带填充两种形式。
+// Decode 把 Encode 的结果还原。容忍输入里混进来的 = 填充（有些场景会带），
+// 统一先剥掉再解，RawURLEncoding 本身不认填充。
 func Decode(s string) (string, error) {
 	s = strings.TrimSpace(s)
-	// 可能带了标准填充或没带，统一补到 4 的倍数
-	if len(s)%4 != 0 {
-		s += strings.Repeat("=", 4-len(s)%4)
-	}
+	s = strings.TrimRight(s, "=")
 	raw, err := dec.DecodeString(s)
 	if err != nil {
 		return "", err
